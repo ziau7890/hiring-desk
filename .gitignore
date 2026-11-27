@@ -1,0 +1,10 @@
+node_modules/
+dist/
+storage/
+storage-e2e/
+test-results/
+playwright-report/
+scratch/
+.env
+*.log
+pgdata/

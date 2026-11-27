@@ -1,0 +1,24 @@
+# Risk register
+
+Likelihood/Impact: L = low, M = medium, H = high. "Residual" is after the listed controls, in this build.
+
+| # | Risk | L | I | Controls in this build | Residual / what remains |
+|---|---|---|---|---|---|
+| R1 | AI output used as a de-facto automated rejection | M | H | No AI code path can change application state; approvals require actor+reason+evidence; summaries schema has no recommendation field; guardrail rejects "recommend/reject/hire" language; UI labels AI content | Humans may still rubber-stamp. Needs training, sampling audits of dispositions (Compliance agent reports override rates) |
+| R2 | Protected traits or proxies influence scoring | M | H | Self-ID and accommodation data in separate encrypted tables, never loaded by agent input builders; PII redaction (contact details, photos, DOB/age patterns); output scanner for protected-trait terms; JD agent flags proxies (e.g. "digital native", "recent graduate") | Proxies in resumes (school names, gaps, addresses) cannot all be removed; adverse-impact monitoring needs a statistician and counsel |
+| R3 | Prompt injection in resumes | H | M | Untrusted content fenced and scanned; detections stored; output must cite verbatim quotes; no tools exposed to the model; outputs are advisory only | Novel injections may evade the scanner; impact is bounded because the model has no actions |
+| R4 | Hallucinated credentials / facts | M | H | Server-side quote verification against the source; claims without valid citations are dropped and flagged; "missing information" and "uncertainty" fields required | Paraphrase-level misreadings of real quotes still possible |
+| R5 | Cross-tenant data exposure | L | H | `org_id` on every row; data layer requires org scope; 404 on foreign IDs; RLS policies in migration; tests | RLS only enforced if the app connects as a non-owner role (documented) |
+| R6 | Over-retention / failure to delete | M | H | Configurable retention, daily sweep, legal-hold flag, DSR export/delete workflows, tombstoned audit | Backups and downstream systems (email provider, calendar) need their own deletion processes |
+| R7 | Inaccessible candidate experience | M | M | Semantic HTML, labels, focus states, skip link, keyboard-operable kanban alternatives, accommodation route on every candidate page | No formal WCAG audit performed; needs assistive-technology testing |
+| R8 | Wrong interview times across time zones | M | M | All times stored UTC with IANA zones; DST-aware conversion; confirmation shows both zones; tests across DST boundaries | Calendar provider quirks unknown until a real adapter is built |
+| R9 | Legal non-conformance in a jurisdiction (notices, bias audits, AI rules) | M | H | Jurisdiction policies configurable; versioned notices; AI-use register; audit export | **Requires counsel review.** No claim of compliance is made |
+| R10 | LLM provider outage or uncertainty | M | L | Timeouts, retries with backoff, deterministic fallback to "needs human review", circuit marked in AI log | — |
+| R11 | Unauthorised outreach / spam | L | M | Sourcing searches only approved sources, excludes opt-outs, enforces contact limits; outreach requires approval | Source approval is a human process |
+| R12 | Insider misuse of sensitive data | L | H | Least-privilege RBAC, sensitive fields encrypted, every read of sensitive data audited | Needs access reviews and SIEM integration |
+| R13 | Duplicate candidate records causing inconsistent decisions | M | M | HMAC email matching + name/phone similarity flags for human merge; no auto-merge | — |
+| R14 | Demo data mistaken for real data | L | M | Every seeded record carries `is_demo=true` and "DEMO" labels in the UI | — |
+| R15 | Dev-mode auth or dev keys reaching production | L | H | Config refuses `NODE_ENV=production` with `AUTH_MODE=dev`, mock key, or missing secrets | — |
+| R16 | Production sign-in not available (OIDC adapter is a stub) leading to pressure to run dev sign-in in production | M | H | Production config refuses `AUTH_MODE=dev`; OIDC route returns 501 | Must implement SSO and role mapping before any real use |
+| R17 | Interview slots at unreasonable hours for candidates far from the interviewer | M | M | Slots must fit interviewer working hours and are preferred within 08:00–20:00 candidate time; when no overlap exists a recruiter task is created (found and fixed via the evaluation harness) | Mock calendar uses fixed working hours, not real free/busy |
+| R18 | Model behaviour differs from the mock used in evaluation | M | H | Gateway validation, citation checks and guardrails apply to every provider; eval harness can run against the real provider | Run and review `AI_PROVIDER=anthropic npm run eval` before enabling a real model; the Anthropic adapter has not been exercised against the live API in this build |
